@@ -25,6 +25,8 @@
   <SolidColorBrush x:Key="color.warning" Color="#FFFFA056"/>
   <SolidColorBrush x:Key="color.error" Color="#FFFF6B6F"/>
   <SolidColorBrush x:Key="color.onAccent" Color="#FFFFFFFF"/>
+  <SolidColorBrush x:Key="color.chart2" Color="#FF8757CC"/>
+  <SolidColorBrush x:Key="color.chart3" Color="#FFC02F8B"/>
   <SolidColorBrush x:Key="color.chartMuted" Color="#FF8E8E93"/>
   <SolidColorBrush x:Key="color.accentTint" Color="#FF193349"/>
   <SolidColorBrush x:Key="color.successTint" Color="#FF27402F"/>
@@ -83,3 +85,5 @@
 - SystemParameters.ClientAreaAnimationがfalseなら動きを減らす設定と見なす。
 - ツリーはTreeView（ItemsPanelにVirtualizingStackPanel）、折りたたみはExpander、段階と履歴はItemsControlのDataTemplateで作る。ツールチップはToolTipService.InitialShowDelay="250"、ShowsToolTipOnKeyboardFocus="True"、MaxWidth 240。
 - 印刷はPrintDialogとDocumentPaginator（FixedDocumentかFlowDocument）を使う。用紙と部数はPrintDialogに任せ、列見出しの繰り返しとページ番号はDocumentPaginatorで描く。
+- グラフの部品は、既定の色の並びと影を消し、color.accent、chart2、chart3、chartMutedを順に割り当てる。明るいテーマのchart2とchart3は表の値を使う。
+- 同時編集はrowversionの列で比べる。Excelからの貼り付けは、DataGridのCtrl+VでClipboardのタブ区切りの文字を読み、列の順に入れる。
