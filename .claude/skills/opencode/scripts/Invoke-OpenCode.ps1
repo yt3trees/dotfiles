@@ -33,6 +33,7 @@ param(
     [Alias('LockWaitSeconds')]
     [ValidateRange(0,3600)][int]$SlotWaitSeconds = 120,
     [string]$OpenCodeExe = '',
+    [ValidateSet('','default','none','minimal','low','medium','high','xhigh','max')][string]$Effort = '',
     [ValidateSet('/opencode','$opencode')][string]$InvocationToken,
     [switch]$AllowDataTransfer,
     [switch]$QuietProgress,
@@ -430,13 +431,17 @@ function New-WorkerConfig($Task,$Dir) {
         }
     }
     $rules += (Rule 'subagent' '*' 'deny')
+    $openRouterBody = @{provider=@{data_collection='deny';sort='price'}}
+    if ($ResolvedEffort -and $ResolvedEffort -ne 'default') {
+        $openRouterBody['reasoning'] = @{effort=$ResolvedEffort}
+    }
     $config = @{
         '$schema'='https://opencode.ai/config.json'
         model=$Model; default_agent='delegated-worker'; share='disabled'; snapshots=$false
         providers=@{openrouter=@{
             env=@('OPENROUTER_API_KEY')
             settings=@{apiKey='{env:OPENROUTER_API_KEY}';baseURL='https://openrouter.ai/api/v1'}
-            body=@{provider=@{data_collection='deny';sort='price'}}
+            body=$openRouterBody
         }}
         permissions=$rules
         agents=@{'delegated-worker'=@{
@@ -632,6 +637,15 @@ if ($workerSettings -isnot [System.Collections.IDictionary] -or !$workerSettings
 $Slug = $workerSettings.model
 $Model = "openrouter/$Slug"
 $ConfiguredExe = if ($workerSettings.Contains('exe') -and $workerSettings.exe -is [string]) { $workerSettings.exe } else { '' }
+$ValidEfforts = @('default','none','minimal','low','medium','high','xhigh','max')
+$ConfiguredEffort = 'high'
+if ($workerSettings.Contains('effort') -and $null -ne $workerSettings.effort) {
+    if ($workerSettings.effort -isnot [string] -or $workerSettings.effort -cnotin $ValidEfforts) {
+        throw "worker.json effort must be one of: $($ValidEfforts -join ', ')."
+    }
+    $ConfiguredEffort = $workerSettings.effort
+}
+$ResolvedEffort = if (![string]::IsNullOrWhiteSpace($Effort)) { $Effort } else { $ConfiguredEffort }
 
 $Commit = $null # Direct workspace mode does not depend on Git or a committed HEAD.
 $Tasks = @()
@@ -714,7 +728,7 @@ if (![string]::IsNullOrWhiteSpace($ParentId) -and $ParentId -cnotmatch '^[A-Za-z
 }
 if ($DryRun) {
     [pscustomobject]@{
-        mode='dry-run'; workspaceMode='direct'; repo=$Root; commit=$Commit; model=$Model; configFile=$ConfigFile;
+        mode='dry-run'; workspaceMode='direct'; repo=$Root; commit=$Commit; model=$Model; effort=$ResolvedEffort; configFile=$ConfigFile;
         parallel=$MaxParallel; maxWorkersPerParent=$script:MaxWorkersPerParent; parentId=$(if ($ParentId) { $ParentId } else { $null });
         budgetUsd=$BudgetUsd; costScope='session';
         tasks=@($Tasks | ForEach-Object {
@@ -727,7 +741,7 @@ if ($DryRun) {
 }
 if (!$InvocationToken) { throw 'Explicit /opencode or $opencode invocation required.' }
 if (!$AllowDataTransfer) { throw 'External API transfer needs explicit -AllowDataTransfer after reviewing the repository.' }
-Write-RunProgress 'INIT' ("model={0}; tasks={1}; maxParallel={2}; maxWorkersPerParent={3}; softBudget={4}" -f $Model,$Tasks.Count,$MaxParallel,$script:MaxWorkersPerParent,(Format-Usd $BudgetUsd))
+Write-RunProgress 'INIT' ("model={0}; effort={1}; tasks={2}; maxParallel={3}; maxWorkersPerParent={4}; softBudget={5}" -f $Model,$ResolvedEffort,$Tasks.Count,$MaxParallel,$script:MaxWorkersPerParent,(Format-Usd $BudgetUsd))
 $Key = $env:OPENROUTER_WORKER_API_KEY
 if ([string]::IsNullOrWhiteSpace($Key) -and $IsWindows) {
     # A Windows GUI may have a stale environment after a persistent setting was changed.
@@ -765,7 +779,7 @@ foreach ($t in $Tasks) { $queue.Enqueue($t) }
 $RunDir = Join-Path $runRoot ("{0}-{1}" -f (Get-Date -Format 'yyyyMMdd-HHmmss'),[guid]::NewGuid().ToString('N').Substring(0,8))
 [void](New-Item -ItemType Directory -Path $RunDir)
 $script:ProgressLog = Join-Path $RunDir 'progress.log'
-Write-RunProgress 'RUN' ("runDir={0}; model={1}; tasks={2}; maxParallel={3}; parentId={4}" -f $RunDir,$Model,$Tasks.Count,$MaxParallel,$(if ($ParentId) { $ParentId } else { 'none' }))
+Write-RunProgress 'RUN' ("runDir={0}; model={1}; effort={2}; tasks={3}; maxParallel={4}; parentId={5}" -f $RunDir,$Model,$ResolvedEffort,$Tasks.Count,$MaxParallel,$(if ($ParentId) { $ParentId } else { 'none' }))
 
 $lastUsage = $null
 $stopReason = $null
@@ -944,7 +958,7 @@ finally {
     }
     Write-RunProgress 'TOKENS-TOTAL' (Format-TokenUsage $batchTokens)
     $summary = @{
-        workspaceMode='direct'; repo=$Root; commit=$Commit; model=$Model; configFile=$ConfigFile; version=$version; runDir=$RunDir;
+        workspaceMode='direct'; repo=$Root; commit=$Commit; model=$Model; effort=$ResolvedEffort; configFile=$ConfigFile; version=$version; runDir=$RunDir;
         maxWorkersPerParent=$script:MaxWorkersPerParent; parentId=$(if ($ParentId) { $ParentId } else { $null });
         budgetUsd=$BudgetUsd; costScope='session';
         sessionCostUsd=$totalSessionCost; costSource=$totalCostSource; keyRemainingUsd=$keyRemaining;

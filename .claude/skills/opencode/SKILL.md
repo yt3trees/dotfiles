@@ -48,6 +48,7 @@ pwsh -NoProfile -File $runner -Repo $repo -TaskId 'docs' -Prompt 'Improve the AP
 - For workspace-wide edits, omit `-Paths`.
 - For long or multi-line prompts, write the prompt to a UTF-8 file in TEMP and pass `-PromptFile $promptFile` instead of `-Prompt`.
 - To enforce the 5-worker cap in the script itself across separate invocations from the same parent, you may optionally pass a parent-scoped `-ParentId <id>` (slots are isolated per `ParentId` and never block other parent agents).
+- Reasoning effort defaults to `effort` in `worker.json` (currently `high`, sent as OpenRouter `reasoning.effort`). Override per run with `-Effort <none|minimal|low|medium|high|xhigh|max|default>` when needed (`default` omits `reasoning`).
 
 ### Pattern B: Follow-up instruction to an existing worker session
 

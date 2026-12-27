@@ -47,6 +47,7 @@ try {
     $defaultResult = Invoke-RunnerDry @('-Repo',$dir,'-TasksFile',$defaultTasks) $true
     $bundleConfig = Join-Path (Split-Path -Parent $PSScriptRoot) 'worker.json'
     if ($defaultResult.model -cne ('openrouter/' + (Get-Content -Raw $bundleConfig | ConvertFrom-Json).model)) { throw 'Unexpected bundled model' }
+    if ($defaultResult.effort -cne 'high') { throw 'Expected bundled default effort=high' }
     # Offline test intentionally uses synthetic IDs; no API calls for DryRun.
     $cfgPath = Join-Path $dir 'worker.json'
     '{"model":"example/worker-one"}' | Set-Content $cfgPath -Encoding utf8
@@ -68,10 +69,22 @@ try {
     Check @(@{id='wide';prompt='any'}) $true
     Check @($a) $true
 
-    # Single-task mode (-Prompt, -PromptFile, -ReadOnly, -Paths, -ParentId)
+    # Single-task mode (-Prompt, -PromptFile, -ReadOnly, -Paths, -ParentId, -Effort)
     $singleRo = Invoke-RunnerDry @('-Repo',$dir,'-ConfigFile',$cfgPath,'-TaskId','inspect-1','-Prompt','Inspect code','-ReadOnly','-ParentId','claude-1') $true
     if ($singleRo.tasks.Count -ne 1 -or $singleRo.tasks[0].id -ne 'inspect-1' -or $singleRo.tasks[0].paths.Count -ne 0) { throw 'Single ReadOnly task mismatch' }
     if ($singleRo.parentId -ne 'claude-1') { throw 'Expected parentId=claude-1' }
+    if ($singleRo.effort -cne 'high') { throw 'Expected fallback default effort=high when omitted in worker.json' }
+
+    $singleEffort = Invoke-RunnerDry @('-Repo',$dir,'-ConfigFile',$cfgPath,'-Prompt','Quick check','-ReadOnly','-Effort','low') $true
+    if ($singleEffort.effort -cne 'low') { throw 'Expected -Effort override to low' }
+
+    '{"model":"example/worker-two","effort":"medium"}' | Set-Content $cfgPath -Encoding utf8
+    $cfgEffort = Invoke-RunnerDry @('-Repo',$dir,'-ConfigFile',$cfgPath,'-Prompt','Check','-ReadOnly') $true
+    if ($cfgEffort.effort -cne 'medium') { throw 'Expected worker.json effort=medium' }
+
+    '{"model":"example/worker-two","effort":"ultra"}' | Set-Content $cfgPath -Encoding utf8
+    [void](Invoke-RunnerDry @('-Repo',$dir,'-ConfigFile',$cfgPath,'-Prompt','Check','-ReadOnly') $false)
+    '{"model":"example/worker-two"}' | Set-Content $cfgPath -Encoding utf8
 
     $singlePaths = Invoke-RunnerDry @('-Repo',$dir,'-ConfigFile',$cfgPath,'-Prompt','Update docs','-Paths','docs,tests') $true
     if ($singlePaths.tasks.Count -ne 1 -or $singlePaths.tasks[0].paths.Count -ne 2) { throw 'Single Paths task mismatch' }

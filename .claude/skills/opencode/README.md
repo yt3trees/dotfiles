@@ -27,7 +27,7 @@ Claude Code、Codex、AntigravityからOpenCodeを通常のコーディングサ
 
 Windows 11、PowerShell 7.2以上、OpenCode V2のopencode.exe (またはopencode-cli.exe)、専用の有限上限付きOpenRouter APIキー (環境変数 OPENROUTER_WORKER_API_KEY)。Gitは任意。キーは既存の設定を利用し、Windowsのユーザー・システム環境変数にもフォールバックする。
 
-モデルはworker.jsonで変更する。初期値 deepseek/deepseek-v4.1-flash-1214。自動代替モデルなし。
+モデルと推論effortはworker.jsonで変更する。初期値 model: deepseek/deepseek-v4.1-flash-1214、effort: high (OpenRouterの `reasoning.effort` として送信)。自動代替モデルなし。
 
 ## 実行パラメーター
 
@@ -36,7 +36,7 @@ Windows 11、PowerShell 7.2以上、OpenCode V2のopencode.exe (またはopencod
 - バッチ起動 (任意): `-TasksFile` に複数タスクのJSONを渡して実行。`-MaxParallel` は既定2、上限5。
 - 親単位のスロット制御 (任意): `-ParentId <id>` を指定すると、その親ID内での同時実行数を最大5にスクリプト側で制限できる (他の親エージェントには影響しない)。
 - ソフト予算 `-BudgetUsd` (既定$0.50) はこの実行のセッション単位コストで監視し、APIキー自体の残高上限 (`limit_remaining`) も15秒ごとに監視して維持する。
-- `-TimeoutSeconds` 既定900秒、`-MaxSteps` 既定0 (OpenCode側の既定に従う)。
+- `-TimeoutSeconds` 既定900秒、`-MaxSteps` 既定0 (OpenCode側の既定に従う)、`-Effort` は未指定時にworker.jsonの `effort` (既定 `high`) を使用 (`default` 指定で未送信)。
 
 tasks.jsonの各要素はid、promptが必須、acceptanceとpathsは任意。pathsの省略または["*"]は広い編集範囲、[]は読み取り専用。親が既存変更を保護しながら必要に応じて範囲を指定する。実行例はSKILL.md参照。
 
