@@ -1,0 +1,16 @@
+{
+  "tasks": [
+    {
+      "id": "review",
+      "prompt": "Inspect the repository and identify three low-risk improvements. Do not modify files.",
+      "acceptance": "List file paths, reasons, and suggested verification steps.",
+      "paths": []
+    },
+    {
+      "id": "docs",
+      "prompt": "Create docs/delegation-note.md explaining the existing repository purpose and how a developer can verify changes.",
+      "acceptance": "A concise Markdown document based on actual repository contents. No unrelated edits.",
+      "paths": ["docs/delegation-note.md"]
+    }
+  ]
+}

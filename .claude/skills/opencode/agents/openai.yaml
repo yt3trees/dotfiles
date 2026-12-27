@@ -1,0 +1,6 @@
+interface:
+  display_name: "OpenCode worker"
+  short_description: "Manually delegate to budget-capped OpenCode"
+  default_prompt: "Use $opencode to delegate explicit, independent tasks to the configured OpenCode worker."
+policy:
+  allow_implicit_invocation: false
